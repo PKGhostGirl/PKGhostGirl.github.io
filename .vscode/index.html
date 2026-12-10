@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Gerador de Personagens – Feiticeiros e Maldições</title>
+<meta name="claude:search" content="Gerador aleatório de personagens para o RPG de mesa Feiticeiros e Maldições, inspirado em Jujutsu Kaisen. Você rola dados virtuais para ano de estudo, grau, especialização, origem, ferramenta amaldiçoada, propriedade da técnica e clã herdado, com até 2 rerrolagens por categoria. Tema escuro com efeitos sonoros nos resultados raros.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f1eff8;--card:#fff;--ink:#1a1730;--mut:#5d5878;--line:#d6d1e8;--acc:#5b3fd6;--acc2:#e8e3ff;--red:#b3122f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f0e1c;--card:#191730;--ink:#ece9ff;--mut:#a39fc4;--line:#2e2a52;--acc:#9a86ff;--acc2:#262250;--red:#ff4766}}
+:root[data-theme="dark"]{--bg:#0f0e1c;--card:#191730;--ink:#ece9ff;--mut:#a39fc4;--line:#2e2a52;--acc:#9a86ff;--acc2:#262250;--red:#ff4766}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:960px;margin:0 auto;padding:20px 16px 60px}
+h1,h2{font-family:"Shippori Mincho B1",Georgia,serif;margin:0}
+h1{font-size:clamp(1.9rem,6vw,3rem);line-height:1.1;font-weight:800}
+.sub{color:var(--mut);max-width:60ch;margin:8px 0 18px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:22px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;min-height:40px}
+button:hover:not(:disabled){border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pri{color:#0f0e1c}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;position:relative;overflow:hidden}
+.c.wide{grid-column:1/-1}
+.c h2{font-size:1.1rem}
+.die{color:var(--mut);font-size:.85rem}
+.res{display:flex;align-items:center;gap:12px;min-height:56px}
+.n{flex:none;width:52px;height:52px;border-radius:10px;background:var(--acc2);display:grid;place-items:center;font:800 1.3rem "Shippori Mincho B1",Georgia,serif;color:var(--acc)}
+.lbl{font:600 1.25rem/1.25 "Shippori Mincho B1",Georgia,serif}
+.empty{color:var(--mut)}
+.note{font-size:.85rem;color:var(--mut)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.rare{border-color:var(--red);box-shadow:0 0 0 1px var(--red),0 0 28px -6px var(--red)}
+.rare .n{background:var(--red);color:#fff}
+.rare .lbl{color:var(--red)}
+.rare.pulse{animation:p 1.2s ease-out 1}
+@keyframes p{0%{box-shadow:0 0 0 1px var(--red),0 0 60px 10px var(--red)}100%{box-shadow:0 0 0 1px var(--red),0 0 28px -6px var(--red)}}
+.clan{border-top:1px dashed var(--line);padding-top:10px;font-size:.92rem}
+.clan p{margin:4px 0}
+.clan b{font-weight:600}
+.tbl{font-size:.8rem;color:var(--mut)}
+details summary{cursor:pointer;color:var(--acc);font-size:.85rem}
+.tbl div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:2px 0}
+.rules{margin-top:26px;color:var(--mut);font-size:.88rem}
+@media (prefers-reduced-motion:reduce){.rare.pulse{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Gerador de Personagens</h1>
+<p class="sub">Feiticeiros e Maldições. Role cada categoria no dado indicado. Você tem 2 rerrolagens por categoria e fica com o último resultado.</p>
+<div class="bar">
+<button class="pri" id="all">Rolar tudo</button>
+<button id="copy">Copiar ficha</button>
+<button id="rst">Limpar</button>
+<button id="mute" aria-pressed="false">Som: ligado</button>
+</div>
+<div class="grid" id="g"></div>
+<p class="rules">Origem “Rolar Novamente” (2) é rolada de novo automaticamente, sem gastar rerrolagem. Propriedade da Técnica aparece para Inato, Derivado, Feto Amaldiçoado Híbrido e Corpo Amaldiçoado Mutante. Clã aparece para Herdado. Grau Calamidade deve ser combinado com o mestre. Os detalhes dos clãs são um resumo do PDF.</p>
+</main>
+<script>
+const T={
+ano:{t:"Anos de Estudo",d:4,r:[[1,1,"1° Ano"],[2,2,"2° Ano"],[3,3,"3° Ano"],[4,4,"4° Ano"]]},
+grau:{t:"Grau de Feiticeiro",d:12,r:[[1,3,"Quarto Grau"],[4,5,"Terceiro Grau"],[6,7,"Segundo Grau"],[8,9,"Primeiro Grau"],[10,11,"Grau Especial"],[12,12,"Grau Calamidade"]]},
+esp:{t:"Especialização",d:10,r:[[1,2,"Especialista em Técnica"],[3,4,"Lutador"],[5,6,"Especialista em Combate"],[7,8,"Suporte"],[9,10,"Controlador"]]},
+ori:{t:"Origem",d:8,r:[[1,1,"Inato"],[2,2,"Rolar Novamente"],[3,3,"Sem Técnica"],[4,4,"Herdado"],[5,5,"Restringido"],[6,6,"Derivado"],[7,7,"Corpo Amaldiçoado Mutante"],[8,8,"Feto Amaldiçoado Híbrido"]]},
+fer:{t:"Grau da Ferramenta Amaldiçoada",d:10,r:[[1,2,"Quarto Grau"],[3,4,"Terceiro Grau"],[5,6,"Segundo Grau"],[7,8,"Primeiro Grau"],[9,10,"Grau Especial"]]},
+pro:{t:"Propriedade da Técnica",d:10,r:[[1,1,"Mobilidade"],[2,2,"Corpo a corpo"],[3,3,"Elemental"],[4,4,"A distância"],[5,5,"Condições"],[6,6,"Barreiras"],[7,7,"Física"],[8,8,"Reconhecimento"],[9,9,"Sorte"],[10,10,"Espaço"]],dep:1},
+cla:{t:"Clã do Herdado",d:50,r:[[1,1,"Gojo"],[2,3,"Hakari - Kakavasha"],[4,5,"Higuruma - Wright"],[6,7,"Haruta - Thurman"],[8,9,"Hajime - Voltia"],[10,11,"Nanami - Hakurou"],[12,13,"Escolha livre"],[14,15,"Yuki - Nephis"],[16,17,"Choso - Yushin"],[18,19,"Nobara - Basil"],[20,21,"Todo - Ope"],[22,23,"Kirara - Seiya"],[24,25,"Kamo"],[26,27,"Zenin"],[28,29,"Inumaki"],[30,31,"Dagon - Tier"],[32,33,"Anjo - Ciel"],[34,35,"Geto - Ooal Gown"],[36,37,"Mahito - Chisaki"],[38,39,"Yuta - Kurokami"],[40,41,"Mei Mei - Karasu"],[42,43,"Jogo - Dragneel"],[44,45,"Uraume - Kuchiki"],[46,47,"Grinberryall"],[48,49,"Hanami - Vermillion"],[50,50,"Sukuna - Raiden"]],dep:1}
+};
+const ORDER=["ano","grau","esp","ori","fer","pro","cla"];
+const CL={
+Kakavasha:["Carisma ou Sabedoria","Feitiçaria, Vontade, Intuição","Jackpot: em qualquer teste pode rolar 3d8. Três 7 (777) = fora de combate, passa em qualquer teste da cena; em combate, 4 turnos sem poder morrer (recupera metade da vida), gasto de energia pela metade e crítico em 15."],
+Wright:["Inteligência, Carisma ou Sabedoria","Investigação, Persuasão, Astúcia, Intuição","Primeiro Julgamento: a arma é o martelo do juiz. Ao ver nova criatura, teste da perícia do clã (DT 15/20/25/30/35 para grau 4/3/2/1/S) revela fraqueza; 1×/cena +5 na rolagem."],
+Thurman:["Atributo Sorte, com +3","2 à escolha (ou 1 especialista, trocando o atributo para Sorte)","Evento do Acaso: até 5× soma Sorte à rolagem; recarrega 5 no descanso longo e 3 no curto; pode gastar um milagre para recarregar tudo; +1 uso a cada 4 níveis."],
+Voltia:["Destreza ou Inteligência","Feitiçaria, Atletismo, Reflexo","Ressonância Âmbar: com só um fenômeno ativo na técnica não sofre exaustão; com mais de um, sofre a de todos."],
+Hakurou:["Força ou Constituição","Luta, Vontade, Fortitude","7/3: crítico natural base 18, diminuindo 1 a cada 4 níveis."],
+Nephis:["Força ou Constituição","Luta, Vontade, Fortitude","Natureza das Estrelas: desarmado causa +1d10 de dano a cada 4 níveis; bônus em testes de Resistência e Vontade."],
+Yushin:["Sabedoria ou Inteligência","Luta, Intimidação, Fortitude","Excesso de Sangue: golpes de sangue custam metade da vida; seu sangue envenena o inimigo (DT = sua CD, Fortitude)."],
+Basil:["Destreza ou Sabedoria","Pontaria, Feitiçaria, Fortitude","Vínculo de Palha: objeto marcado que causa dano cria vínculo; percebe o alvo, +2 de acerto e ignora 2 de RD por rodada (máx. 10). Some após 1 rodada sem contato."],
+Ope:["Sabedoria ou Inteligência","Performance, Acrobacia, Luta","Espírito do Combatente: falhou em teste de INT, rola de novo e fica o maior; talento Tempestade de ideias; +5 em Força/Atletismo; Leitura de Combate; Sincronia de Batalha (+5, reação, aliado a 9 m)."],
+Tier:["Constituição ou Sabedoria","Atletismo, Vontade, Fortitude","Fúria da Maré Viva: molhado (submerso ou na chuva) = +8 ataque, +6 dano, sem penalidade em terreno difícil; regenera 1d6 de vida por rodada."],
+Seiya:["Carisma ou Inteligência","Ocultismo, Religião, História, Percepção","Benção das Constelações: role 1d12 no início da sessão. 1 Aquário +5 mov. · 2 Áries recompensas melhores · 3 Câncer +5 CA · 4 Capricórnio +5 CD · 5 Gêmeos crít +2 · 6 Leão dado do crít ×2 · 7 Virgem +8 dano vs Grande · 8 Touro +5 dano · 9 Libra bônus gerais · 10 Escorpião +5 ataque · 11 Sagitário +3 m em armas · 12 Peixes +8 dano vs Pequeno."],
+Ciel:["Inteligência ou Sabedoria","Feitiçaria, História, Percepção","All of Creation: +3 em todas as perícias, 2 níveis de aptidão à escolha e o talento Alma Inquebrável."],
+"Ooal Gown":["Inteligência ou Sabedoria","Feitiçaria, Ocultismo, Integridade","Iä Shub-Niggurath: 1 ação bônus e 1 ação padrão extra só para invocações, com custo de PE pela metade."],
+Chisaki:["Constituição ou Sabedoria","Feitiçaria, Vontade, Integridade","Alma Determinada: ao iniciar combate, teste de Vontade DT 15 dá 3 PE temporários (+1 a cada 5 acima); RD 5 na Integridade."],
+Kurokami:["Destreza ou Carisma","Intimidação (fixa) + 2 entre Feitiçaria, Atletismo, Vontade","Poço sem Fim: a cada nível +1d10 de energia, +5 em ataque e dano com armas, RD 10 físico (cortante, impacto, perfurante)."],
+Karasu:["Destreza ou Força","Feitiçaria, Luta, Percepção","Pensa Karasu: ao iniciar missão invoca Xd8 corvos (X = Maestria, mínimo o dobro da Maestria) e pode pôr 2 propriedades em armas (uso único)."],
+Dragneel:["Sabedoria ou Força","Feitiçaria, Enganação, Vontade","Nascido do Desastre: aura elemental como nível 5 e imunidade a fogo/calor. Erupção: cada dano da técnica dá 1 carga de Calor (máx. 5); com 5 recupera 5d4 de energia (5d6 no nível 10) e +1d10 no próximo ataque de fogo."],
+Kuchiki:["Destreza ou Inteligência","Feitiçaria, Pontaria, Vontade","Coração Invernal: Toque Glacial e Reino da Geada (raio de 3 m congelado, penaliza movimento inimigo, defesa +2/+4/+6 por força da geada). 1 PE aumenta a área (1,5 m) ou a força."],
+Grinberryall:["Inteligência ou Sabedoria","Feitiçaria, Vontade, Intuição","Amado pela Feitiçaria: aptidão extra nos níveis 1, 4 e 8; +1 energia por nível (+2 nos níveis 10 e 20); runa no rosto no nível 10; habilidade de técnica extra nos níveis 1, 4, 8, 12, 16 e 20; soma o modificador de atributo de técnica à energia."],
+Vermillion:["Constituição ou Sabedoria","Feitiçaria, Fortitude, Medicina","Adorado pela Natureza: imune a doenças, começa com 1 nível em Energia Reversa e bônus em Medicina igual ao nível dela; Absorção Total melhorada."],
+Raiden:["Inteligência ou Sabedoria","Feitiçaria, Pontaria, Fortitude","O Alfa e o Ômega: marcas de Sukuna; talentos Voto Malevolente e Alma Inquebrável; Expansão de Domínio sem Barreiras sem requisitos; armas cortantes +5 de dano."]
+};
+const S={};let muted=false,AC;
+const $=id=>document.getElementById(id);
+const look=(k,n)=>T[k].r.find(x=>n>=x[0]&&n<=x[1]);
+const rnd=d=>1+Math.floor(Math.random()*d);
+const clanName=l=>l.includes(" - ")?l.split(" - ")[1]:l;
+function show(k){
+ if(!T[k].dep)return true;
+ const o=S.ori&&S.ori.l;
+ if(k==="pro")return ["Inato","Derivado","Feto Amaldiçoado Híbrido","Corpo Amaldiçoado Mutante"].includes(o);
+ return o==="Herdado";
+}
+function rareOf(k,l){
+ if(k==="grau"&&l==="Grau Calamidade")return"cal";
+ if(k==="cla"&&l==="Gojo")return"gojo";
+ if(k==="cla"&&l==="Sukuna - Raiden")return"raiden";
+ return null;
+}
+/* sons */
+function ctx(){AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();return AC}
+function osc(type,f1,f2,t0,dur,g,flt){
+ const a=ctx(),o=a.createOscillator(),v=a.createGain();let n=o;
+ o.type=type;o.frequency.setValueAtTime(f1,a.currentTime+t0);
+ o.frequency.exponentialRampToValueAtTime(f2,a.currentTime+t0+dur);
+ v.gain.setValueAtTime(0.0001,a.currentTime+t0);
+ v.gain.exponentialRampToValueAtTime(g,a.currentTime+t0+0.04);
+ v.gain.exponentialRampToValueAtTime(0.0001,a.currentTime+t0+dur);
+ if(flt){const b=a.createBiquadFilter();b.type="lowpass";b.frequency.setValueAtTime(flt,a.currentTime+t0);b.frequency.exponentialRampToValueAtTime(120,a.currentTime+t0+dur);o.connect(b);n=b}
+ n.connect(v);v.connect(a.destination);o.start(a.currentTime+t0);o.stop(a.currentTime+t0+dur+.05);
+}
+function sound(w){
+ if(muted)return;
+ try{
+ if(w==="tick"){osc("square",520,380,0,.06,.04);return}
+ if(w==="cal"){osc("sine",90,28,0,1.8,.5);osc("sawtooth",55,40,0,2.4,.18,900);osc("sawtooth",58,41,0,2.4,.18,900);osc("triangle",220,110,.1,1.6,.1)}
+ if(w==="gojo"){[784,1175,1568,2349].forEach((f,i)=>osc("sine",f,f*1.01,i*.11,1.4,.14));osc("sine",196,196,0,1.6,.12)}
+ if(w==="raiden"){osc("sawtooth",140,50,0,1.5,.25,1800);osc("sawtooth",147,52,0,1.5,.2,1800);osc("square",70,35,.05,1.3,.12,500)}
+ }catch(e){}
+}
+/* render */
+function card(k){
+ const t=T[k],s=S[k],rare=s?rareOf(k,s.l):null;
+ const left=s?s.left:2;
+ let h=`<h2>${t.t}</h2><div class="die">1d${t.d}</div><div class="res">`;
+ if(s){h+=`<div class="n" id="n-${k}">${s.n}</div><div class="lbl">${s.l}</div>`}
+ else h+=`<div class="n">?</div><div class="empty">Ainda não rolado</div>`;
+ h+=`</div>`;
+ if(s&&s.note)h+=`<div class="note">${s.note}</div>`;
+ if(rare==="cal")h+=`<div class="note">Combine este resultado com o mestre.</div>`;
+ if(k==="cla"&&s)h+=clanBox(s.l);
+ h+=`<div class="row"><button class="pri" data-r="${k}" data-m="0">${s?"Rolar de novo (grátis)":"Rolar"}</button>`;
+ if(s)h+=`<button data-r="${k}" data-m="1" ${left<1?"disabled":""}>Rerrolar (${left})</button>`;
+ h+=`</div><details class="tbl"><summary>Ver tabela</summary>${t.r.map(x=>`<div><span>${x[0]===x[1]?x[0]:x[0]+"–"+x[1]}</span><span>${x[2]}</span></div>`).join("")}</details>`;
+ return `<section class="c ${k==="cla"?"wide":""} ${rare?"rare":""}" id="c-${k}">${h}</section>`;
+}
+function clanBox(l){
+ const c=clanName(l),d=CL[c];
+ if(c==="Escolha livre")return`<div class="clan">Escolha livre: escolha qualquer clã da lista.</div>`;
+ if(!d)return`<div class="clan">Clã ${c}: sem detalhes no PDF. Combine com o mestre.</div>`;
+ return`<div class="clan"><p><b>Atributo (+2, o outro +1):</b> ${d[0]}</p><p><b>Treinamento (2 perícias):</b> ${d[1]}. Pode virar 1 especialista.</p><p><b>${d[2].split(":")[0]}:</b>${d[2].slice(d[2].indexOf(":")+1)}</p></div>`;
+}
+function render(){
+ $("g").innerHTML=ORDER.filter(show).map(card).join("");
+ document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>roll(b.dataset.r,b.dataset.m==="1"));
+}
+function pick(k){
+ let n=rnd(T[k].d),note="";
+ if(k==="ori"&&look(k,n)[2]==="Rolar Novamente"){const a=n;n=rnd(T[k].d);while(look(k,n)[2]==="Rolar Novamente")n=rnd(T[k].d);note=`Saiu ${a} (Rolar Novamente), rolado de novo.`}
+ return{n,l:look(k,n)[2],note};
+}
+function roll(k,re,quiet){
+ const prev=S[k];
+ if(re&&(!prev||prev.left<1))return;
+ const r=pick(k);r.left=re?prev.left-1:2;
+ if(k==="ori"){delete S.pro;delete S.cla}
+ S[k]=r;
+ render();
+ const rare=rareOf(k,r.l);
+ const el=$("c-"+k);
+ if(rare){sound(rare);if(el)el.classList.add("pulse")}else if(!quiet)sound("tick");
+ if(!quiet&&!rare&&el)el.scrollIntoView({block:"nearest",behavior:"smooth"});
+}
+$("all").onclick=()=>{
+ ["ano","grau","esp","ori","fer"].forEach(k=>roll(k,false,true));
+ ["pro","cla"].forEach(k=>{if(show(k))roll(k,false,true)});
+};
+$("rst").onclick=()=>{for(const k in S)delete S[k];render()};
+$("mute").onclick=e=>{muted=!muted;e.target.textContent="Som: "+(muted?"desligado":"ligado");e.target.setAttribute("aria-pressed",muted)};
+$("copy").onclick=async e=>{
+ const t=ORDER.filter(k=>S[k]&&show(k)).map(k=>`${T[k].t}: ${S[k].l} (d${T[k].d}: ${S[k].n})`).join("\n");
+ if(!t)return;
+ try{await navigator.clipboard.writeText(t);e.target.textContent="Copiado"}catch(x){e.target.textContent="Não foi possível copiar"}
+ setTimeout(()=>e.target.textContent="Copiar ficha",1500);
+};
+render();
+</script>
+</body>
+</html>
